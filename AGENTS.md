@@ -41,7 +41,7 @@ tests/          Unit tests by layer (assets, domain, events, mappers, repos, uti
 - **Three catalogues.** A declared language is grammars, token rules, and productions. Rules are flat and each names the one grammar it belongs to. A grammar names its parents and its start symbol and carries its own optional skip characters and layout profile.
 - **The pipeline.** Declare, translate, assemble, read. Translation turns each rule into the form PLY needs (`RuleTranslator`). Assembly selects a grammar's effective rule set (`GrammarRuleSelector`) and builds a lexer or parser (`PlyReader`, `PlyLexer`, `PlyParser`). Only the utilities import PLY. Domain, events, and mappers never do.
 - **Reads.** `lex.default` reads text as lexemes, shaped by the grammar's layout profile when one is declared. `parse.default` reads text into a parsed result and renders it on request with `render_result`. A parse from an already-recognized lexeme stream exists at the parser service (`PlyParser.parse` with `lexemes`) and is not yet reachable through the declared features.
-- **Edits.** Grammar, token, and production events add, read, list, rename, reassign, change, and remove entries, and keep the integrity rules in the distillation (Section 5.3).
+- **Edits.** Grammar, token, and production events add, read, list, rename, reassign, change, and remove entries, and keep the integrity rules in the distillation (Section 5.3). They are not yet registered in the container, the features, or the command line, so a user cannot reach them today. Offering them is **intended**.
 - **Errors.** Failures are raised through the Tiferet error mechanism with an id constant from `tiferet_ly/assets/`, and the messages are declared in `configs/error.yml`.
 
 ### Run the tests

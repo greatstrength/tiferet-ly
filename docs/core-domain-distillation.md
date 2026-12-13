@@ -9,7 +9,7 @@ The vision statement says what this domain is for. This document says how the do
 
 Sections of this document are numbered so that other documents can cite a specific claim by its number. This document never cites those other documents back.
 
-Some parts of the domain may be settled in analysis before they are in place. Parts marked **intended** describe how the domain should work, as agreed, and are not yet fully in place. Every behavior here describes the domain as it works today on trunk unless it is marked **intended**. The agreements marked intended are: complex token rules matching in the order they were declared (5.5); default whitespace skipping for a grammar that declares no skip characters (5.5); indentation counted in whole levels, with a positive level width and a tab counting as one level width (5.7); parsing a recognized lexeme stream through the declared reading path, with optional additions to the action shorthand table (5.8); writing a grammar's own skip characters and layout profile, and reading one grammar on its own (5.2); and adding a synthetic token rule by an edit (5.2). The directions that remain unsettled are collected in 8.3 and Section 10 as open questions, not as agreements.
+Some parts of the domain may be settled in analysis before they are in place. Parts marked **intended** describe how the domain should work, as agreed, and are not yet fully in place. Every behavior here describes the domain as it works today on trunk unless it is marked **intended**. The agreements marked intended are: catalogue editing, with its integrity rules, as something a user can do through the declared paths (5.2 and 5.3); complex token rules matching in the order they were declared (5.5); default whitespace skipping for a grammar that declares no skip characters (5.5); indentation counted in whole levels, with a positive level width and a tab counting as one level width (5.7); parsing a recognized lexeme stream through the declared reading path, with optional additions to the action shorthand table (5.8); writing a grammar's own skip characters and layout profile, and reading one grammar on its own (5.2); and adding a synthetic token rule by an edit (5.2). The directions that remain unsettled are collected in 8.3 and Section 10 as open questions, not as agreements.
 
 ## 2. The core domain, restated precisely
 
@@ -118,7 +118,7 @@ At read time the domain also operates on the raw text, or the lexeme stream, sup
 
 A declarer states the three catalogues. Each token rule is simple, complex, or synthetic according to what it states. Each production is simple or complex. A grammar states its identity, its ordered parents, its start symbol, and, if it wants them, its skip characters and its layout profile. A grammar is checked only for its own shape. Whether its parents exist, whether they form a loop, and whether its start symbol names a production all require the catalogues together, so they belong to the edits that change a grammar (5.3) and not to a grammar taken alone. A layout profile requires its indent and dedent names. Its level width has a default of four.
 
-The declaration is kept in a stored form that preserves the order of every catalogue, and it is read back whole or one entry at a time.
+The declaration is kept in a stored form that preserves the order of every catalogue, and it is read back whole.
 
 **Agnostic or variable:** agnostic along the declared-language axis, since accepting any language's vocabulary and grammar is the point. Variable only in how strictly a particular way of writing a declaration is validated.
 
@@ -126,7 +126,9 @@ The declaration is kept in a stored form that preserves the order of every catal
 
 *Changing a declared language one entry at a time.*
 
-**Reading.** Every grammar, every token rule, and every production can be listed in declared order, with no filtering and no collapsing of names. One token rule can be read by name and grammar, and a pair that is not there is a failure and not an empty answer. Every alternative of one production name in one grammar can be read together. Today the declared edits list every grammar but cannot read one on its own. **Intended:** one grammar can be read on its own by its identity.
+**Intended:** a user can edit the catalogues one entry at a time, under the integrity rules in 5.3. The rules this section and 5.3 describe are agreed. Today the logic for these edits exists and keeps those rules, but none of it is offered to a user: the declared paths a user can run are reading text as lexemes and reading it as a parsed result, and the only other thing a user can do with a language is declare its catalogues whole. Listing the catalogues is used inside those two reads and is not offered on its own either. Each paragraph below states what an edit does and which rule it keeps, so that what a user is given has one agreed meaning.
+
+**Reading.** Every grammar, every token rule, and every production can be listed in declared order, with no filtering and no collapsing of names. One token rule can be read by name and grammar, and a pair that is not there is a failure and not an empty answer. Every alternative of one production name in one grammar can be read together. Today the logic lists every grammar but cannot read one on its own. **Intended:** one grammar can be read on its own by its identity.
 
 **Grammars.** A grammar can be added with an identity, a start symbol, and parents. Its start symbol can be replaced. Its parent list can be replaced whole. It can be removed. Each edit leaves the grammar's other facts as they were. Today a grammar's skip characters and layout profile can be declared with the catalogue but cannot be written by an edit. **Intended:** skip characters and a layout profile can be given when a grammar is added, and each can be set or cleared on an existing grammar by its own edit that leaves the start symbol, the parents, and the other fact unchanged. Setting a layout profile replaces the whole profile. Because these facts belong to the grammar alone, no check against the other catalogues is needed.
 
@@ -141,6 +143,8 @@ No edit changes the kind of a rule. A simple rule does not become a complex rule
 ### 5.3 Keeping the catalogues honest
 
 *The integrity rules every edit keeps.*
+
+**Intended:** these rules are agreed for every edit a user can make. Today the logic that carries out an edit keeps them, and no user can reach that logic yet (5.2).
 
 - **No duplicate identities.** A grammar identity is unique. A token rule name is unique within its grammar, though the same name may appear in different grammars. A production alternative is unique by name, grammar, and specification. Renaming or reassigning a rule onto an identity that is already taken is refused. Renaming or reassigning a rule onto its own current identity is not a duplicate.
 - **No missing parent.** Every parent a grammar lists must be a declared grammar, both when the grammar is added and when its parents are replaced.
@@ -231,7 +235,7 @@ Rendering is a flag on a read and not a second read. When it is off or absent, t
 
 The domain reports a failure of its own kind for each cause, and keeps the original cause beside it where there is one.
 
-- **For a catalogue edit:** the entry already exists, the entry was not found, a grammar was not found, a parent was not found, the parents would loop, the start symbol does not resolve, a grammar is still in use, and an action is not supported for a simple rule. **Intended:** a pattern is not supported for a synthetic rule.
+- **For a catalogue edit, intended as something a user can reach:** the entry already exists, the entry was not found, a grammar was not found, a parent was not found, the parents would loop, the start symbol does not resolve, a grammar is still in use, and an action is not supported for a simple rule. **Intended:** a pattern is not supported for a synthetic rule.
 - **For translation:** the pattern is not valid, and the action could not be compiled. Both name the rule.
 - **For assembly:** the reader could not be built, and the failure names the grammar and the cause.
 - **For reading:** a lexical failure, a parse failure, an action that failed while it ran, and a parse that was given both or neither of text and lexemes.
@@ -333,7 +337,7 @@ Action shorthand is a rewrite applied to a fragment of action source before the 
 ### 9.1 Inside the domain
 
 - Declaring a language's vocabulary, grammar, and composition as three ordered catalogues.
-- Editing grammars, token rules, and productions one entry at a time: adding, reading, listing, renaming, reassigning to another grammar, changing a pattern, specification, or action, and removing, under the integrity rules.
+- Editing grammars, token rules, and productions one entry at a time, as intended for users: adding, reading, listing, renaming, reassigning to another grammar, changing a pattern, specification, or action, and removing, under the integrity rules.
 - Translating each declared rule into the engine's required shape, including compiling an action and rewriting any shorthand it contains.
 - Selecting a grammar's effective rule set and assembling a working reader.
 - Reading text as lexemes or as a parsed result, with recognition failures that name where reading stopped.
@@ -341,7 +345,7 @@ Action shorthand is a rewrite applied to a fragment of action source before the 
 - Parsing from a recognized lexeme stream.
 - Rendering a result as text on request, and offering, without requiring, a generic tree node a language may build.
 - Skip characters a grammar declares.
-- With the agreed refinements marked **intended**: complex token rules matching in declared order; default whitespace skipping; indentation counted in whole levels; parsing a lexeme stream through the declared reading path; writing a grammar's skip characters and layout profile and reading one grammar on its own; and adding a synthetic token rule by an edit.
+- With the agreed refinements marked **intended**: catalogue editing and its integrity rules offered to users; complex token rules matching in declared order; default whitespace skipping; indentation counted in whole levels; parsing a lexeme stream through the declared reading path; writing a grammar's skip characters and layout profile and reading one grammar on its own; and adding a synthetic token rule by an edit.
 
 ### 9.2 Outside the domain
 
@@ -353,7 +357,7 @@ Action shorthand is a rewrite applied to a fragment of action source before the 
 
 ## 10. Where this leads
 
-The directions that have been settled are marked **intended** where they are described: complex token rules matching in declared order and default whitespace skipping (5.5); indentation counted in whole levels (5.7); parsing a lexeme stream through the declared reading path (5.8); writing a grammar's skip characters and layout profile and reading one grammar (5.2); and adding a synthetic token rule by an edit (5.2). The items below are directions the analysis implies. None of them is agreed.
+The directions that have been settled are marked **intended** where they are described: catalogue editing and its integrity rules offered to users (5.2 and 5.3); complex token rules matching in declared order and default whitespace skipping (5.5); indentation counted in whole levels (5.7); parsing a lexeme stream through the declared reading path (5.8); writing a grammar's skip characters and layout profile and reading one grammar (5.2); and adding a synthetic token rule by an edit (5.2). The items below are directions the analysis implies. None of them is agreed.
 
 1. **Rules and grammars that do not exist yet** - whether an edit should require the grammar a rule names to be declared, or keep allowing a language to be built rules first (5.2, 5.3).
 2. **Word rules that productions still need** - whether removing or renaming a word rule should be refused while a production in the same effective rule set names it, or left to be found when a reader is assembled (5.3).
