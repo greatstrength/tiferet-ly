@@ -38,13 +38,15 @@ print(repr(lexemes))
 ```
 
 ```text
-[LexemeAggregate(type='NUMBER', value='1', lineno=1, lexpos=0), LexemeAggregate(type='PLUS', value='+', lineno=1, lexpos=1), LexemeAggregate(type='NUMBER', value='2', lineno=1, lexpos=2), LexemeAggregate(type='TIMES', value='*', lineno=1, lexpos=3), LexemeAggregate(type='NUMBER', value='3', lineno=1, lexpos=4)]
+[LexemeAggregate(type='NUMBER', value=1, lineno=1, lexpos=0), LexemeAggregate(type='PLUS', value='+', lineno=1, lexpos=1), LexemeAggregate(type='NUMBER', value=2, lineno=1, lexpos=2), LexemeAggregate(type='TIMES', value='*', lineno=1, lexpos=3), LexemeAggregate(type='NUMBER', value=3, lineno=1, lexpos=4)]
 ```
 
 The sequence is `NUMBER`, `PLUS`, `NUMBER`, `TIMES`, `NUMBER`. No `WS`
-token is present. `WS` is declared to return `None`, which skips it. The
-`NUMBER` action coerces the token value to `int` before the parse step uses
-it. A lexeme stores that value as text, so the printed values are strings.
+token is present. `WS` is declared to return `None`, which skips it. A
+lexeme's value is whatever the rule's action left on the token. The `NUMBER`
+action coerces the matched text to `int`, so the `NUMBER` values print as
+`1`, `2`, and `3`, not `'1'`, `'2'`, and `'3'`. `PLUS` and `TIMES` have no
+action, so they keep their matched text, `'+'` and `'*'`.
 
 ## Parse, raw
 
@@ -101,8 +103,9 @@ not a separate CLI-only mechanism.
 
 ## Link out
 
-- [Domain vision](domain-vision.md) — why a small language is declared
+- [Domain vision](domain-vision.md) - why a small language is declared
   instead of hand-wired.
-- [Core domain distillation](core-domain-distillation.md) — the declared
-  language, how a grammar is composed, and the translation step that turns
-  an action shorthand such as `$ast` into the rewrite the reader runs.
+- [Core domain distillation](core-domain-distillation.md) - the declared
+  language, how a grammar is composed, how rules are edited and kept
+  honest, and the translation step that turns an action shorthand such as
+  `$ast` into the rewrite the reader runs.
