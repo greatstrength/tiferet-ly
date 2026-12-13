@@ -17,7 +17,7 @@ This domain takes the opposite bet. A small language is described as data: the w
 
 ### Add a word or a sentence pattern without touching what already works
 
-Because a language's rules live in catalogues rather than in a growing file of functions, adding a keyword or a new way of writing a sentence is the addition of one entry. Renaming a rule, moving it to another grammar, or changing its pattern is an edit of that entry and nothing else. Removing a rule is one removal. None of these requires finding and retesting every rule that came before.
+Because a language's rules live in catalogues rather than in a growing file of functions, adding a keyword or a new way of writing a sentence is a change to a catalogue and not a new function inserted into shared code. Today a user changes a catalogue by editing the declaration as a whole. It is **intended** that a user can also add, rename, move, or remove one entry on its own, without touching the entries that came before.
 
 ### One place that says, exactly, what a language accepts
 
@@ -37,7 +37,7 @@ Some languages mark blocks by indentation or by delimiters rather than by words.
 
 ### Whitespace without ceremony
 
-A grammar may declare the literal characters a reader passes over before it tries any rule. Today a grammar that declares none skips nothing, so a language must declare its own whitespace rule to read text with spaces in it. It is **intended** that a grammar that declares no skip characters skip spaces, tabs, and line breaks by default, so the common case needs no whitespace rule at all, while a grammar that declares its own skip characters keeps full control.
+A grammar may declare the literal characters a reader passes over before it tries any rule. Today a grammar that declares none skips nothing, so a language must declare its own whitespace rule to read text with spaces in it. It is **intended** that a grammar that declares no skip characters skip spaces, tabs, carriage returns, and line breaks by default, so the common case needs no whitespace rule at all, while a grammar that declares its own skip characters keeps full control.
 
 ### A tree is available, never required
 
@@ -45,7 +45,7 @@ Some languages want the reader to hand back a tree of recognized sentences. Some
 
 ### Reading words, reading sentences, or reading sentences from words
 
-Text can be read as lexemes only: the words recognized, each with the line and position where it was found, and with a layout profile applied when the grammar declared one. Text can be read as a parsed result in one pass. And a stream of already-recognized lexemes, such as one produced by a layout filter or built by hand, can be parsed directly with no second reading of the text. Today the third way is available only to a program that drives the reader directly. It is **intended** that the declared reading path accept either text or a lexeme stream, exactly one, so a layout-sensitive language can be read by shaping words first and parsing them second.
+Text can be read as lexemes only: the words recognized, each with the line and position where it was found, and with a layout profile applied when the grammar declared one. Text can be read as a parsed result in one pass. And a stream of already-recognized lexemes, such as one produced by a layout filter or built by hand, can be parsed directly with no second reading of the text. Today the third way is available only to a program that drives the reader directly. It is **intended** that the feature a user runs to parse accept either text or a lexeme stream, exactly one, so a layout-sensitive language can be read by shaping words first and parsing them second.
 
 ### Editing a language safely
 
