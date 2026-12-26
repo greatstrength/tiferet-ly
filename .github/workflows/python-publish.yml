@@ -1,56 +1,102 @@
-# Builds and publishes Tiferet-Ly to PyPI. Triggered on any GitHub Release
-# (published), mirroring greatstrength/tiferet's python-publish.yml.
+# Publishes Tiferet-Ly to PyPI.
+# Tests and the package build check already ran on the pull request
+# and on v1.x-proto. This workflow does not repeat them.
 #
-# - Tests run for every release.
-# - Build validates the version tag, runs twine check, and uploads artifacts.
-# - Stable releases (not marked pre-release on GitHub) publish via `publish`.
-# - Beta pre-releases (version like X.Y.ZbN, GitHub "pre-release" checked)
-#   publish via `publish-pre-release`. Alpha pre-releases (X.Y.ZaN) do not
-#   trigger a publish job yet — tiferet-ly's alpha stage is proto-internal;
-#   only betas are wired to PyPI for now.
+# Alpha: push of tag v*a* builds and publishes with no tests.
+# The version is read from tiferet_ly/__init__.py as text so the
+# check does not load package dependencies.
+# A later GitHub release for an alpha tag is skipped so that
+# version is not published twice.
+#
+# Beta and standard releases still publish on GitHub Release.
+# A beta publishes only from a GitHub pre-release. Any other
+# non-alpha release publishes only from a standard GitHub release.
+# A release event's default github.sha is the default-branch tip,
+# not the tag, so the tag is checked out explicitly.
+# Silent imports stay on so a later package import does not warn
+# when runtime modules are absent.
 
-name: Build and Publish Tiferet-Ly
+name: Publish Tiferet-Ly
 
 on:
+  push:
+    tags:
+      - 'v*a*'
   release:
     types: [published]
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.10"]
+permissions:
+  contents: read
 
+jobs:
+  publish-alpha:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      TIFERET_LY_SILENT_IMPORTS: "1"
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.10"
 
-      - name: Install dependencies
+      - name: Install build tools
         run: |
           python -m pip install --upgrade pip
-          pip install .[test]
+          pip install build
 
-      - name: Run tests
+      - name: Extract version from tiferet_ly/__init__.py
+        id: get_version
         run: |
-          pytest --verbose
+          VERSION=$(python -c "
+          import re, pathlib
+          text = pathlib.Path('tiferet_ly/__init__.py').read_text()
+          print(re.search(r\"__version__\s*=\s*['\\\"](.*?)['\\\"]\", text).group(1))
+          ")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Validate version matches release tag
+        run: |
+          TAG="${{ github.ref_name }}"
+          PACKAGE_VERSION="${{ steps.get_version.outputs.version }}"
+          if [ "$TAG" != "v$PACKAGE_VERSION" ]; then
+            echo "Error: Tag ($TAG) does not match package version (v$PACKAGE_VERSION)"
+            exit 1
+          fi
+          if [[ ! "$PACKAGE_VERSION" =~ a[0-9]+$ ]]; then
+            echo "Error: Alpha tag publish requires an alpha package version, got $PACKAGE_VERSION"
+            exit 1
+          fi
+
+      - name: Build package
+        run: python -m build
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://upload.pypi.org/legacy/
 
   build:
     runs-on: ubuntu-latest
-    needs: test
+    if: github.event_name == 'release' && !contains(github.event.release.tag_name, 'a')
     env:
       TIFERET_LY_SILENT_IMPORTS: "1"
     outputs:
       version: ${{ steps.get_version.outputs.version }}
       is_beta: ${{ steps.get_version.outputs.is_beta }}
+      is_alpha: ${{ steps.get_version.outputs.is_alpha }}
     steps:
-      - name: Checkout code
+      - name: Checkout release tag
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -65,30 +111,37 @@ jobs:
       - name: Extract version from tiferet_ly/__init__.py
         id: get_version
         run: |
-          VERSION=$(python -c "from tiferet_ly import __version__; print(__version__)")
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          VERSION=$(python -c "
+          import re, pathlib
+          text = pathlib.Path('tiferet_ly/__init__.py').read_text()
+          print(re.search(r\"__version__\s*=\s*['\\\"](.*?)['\\\"]\", text).group(1))
+          ")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if [[ "$VERSION" =~ b[0-9]+$ ]]; then
-            echo "is_beta=true" >> $GITHUB_OUTPUT
+            echo "is_beta=true" >> "$GITHUB_OUTPUT"
           else
-            echo "is_beta=false" >> $GITHUB_OUTPUT
+            echo "is_beta=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ "$VERSION" =~ a[0-9]+$ ]]; then
+            echo "is_alpha=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_alpha=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Validate version matches release tag
         run: |
-          RELEASE_TAG=${{ github.event.release.tag_name }}
-          PACKAGE_VERSION=${{ steps.get_version.outputs.version }}
+          RELEASE_TAG="${{ github.event.release.tag_name }}"
+          PACKAGE_VERSION="${{ steps.get_version.outputs.version }}"
           if [ "$RELEASE_TAG" != "v$PACKAGE_VERSION" ]; then
             echo "Error: Release tag ($RELEASE_TAG) does not match package version ($PACKAGE_VERSION)"
             exit 1
           fi
 
       - name: Build package
-        run: |
-          python -m build
+        run: python -m build
 
       - name: Check package
-        run: |
-          twine check dist/*
+        run: twine check dist/*
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -99,11 +152,12 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     needs: build
-    if: github.event.release.prerelease == false
+    if: github.event.release.prerelease == false && needs.build.outputs.is_beta != 'true' && needs.build.outputs.is_alpha != 'true'
     environment: pypi
 
     permissions:
       id-token: write
+      contents: read
 
     steps:
       - name: Download artifacts
@@ -125,6 +179,7 @@ jobs:
 
     permissions:
       id-token: write
+      contents: read
 
     steps:
       - name: Download artifacts
