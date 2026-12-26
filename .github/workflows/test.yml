@@ -1,0 +1,79 @@
+# Pull request and v1.x-proto gates. Both jobs must pass before a squash merge.
+# The release workflow does not repeat them.
+# Push watches v1.x-proto, not main. Tests keep the Python 3.10 job
+# this branch already used before a release publish.
+
+name: test
+
+on:
+  pull_request:
+  push:
+    branches:
+      - v1.x-proto
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install .[test]
+
+      - name: Run tests
+        run: pytest --verbose
+
+      - name: Run YAML test modules
+        run: |
+          found=0
+          while IFS= read -r yaml; do
+            py="tests/${yaml#tiferet_tests/}"
+            py="${py%.yml}.py"
+            tiferet-tester module run "$py"
+            found=1
+          done < <(find tiferet_tests -name 'test_*.yml' | sort)
+          if [ "$found" -eq 0 ]; then
+            echo "Error: no YAML test modules found under tiferet_tests/"
+            exit 1
+          fi
+
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TIFERET_LY_SILENT_IMPORTS: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+
+      - name: Build package
+        run: python -m build
+
+      - name: Check package
+        run: twine check dist/*
